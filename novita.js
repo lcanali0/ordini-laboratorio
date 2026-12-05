@@ -6,6 +6,8 @@ const NOVITA = [
     titolo: "5 dicembre 2026",
     punti: [
       "Il cognome del cliente è di nuovo obbligatorio: servono nome, cognome e telefono.",
+      "Modulo ordine: il tasto Invio ora passa al campo successivo e non fa più uscire dall'ordine. Toccare fuori dal modulo non lo chiude più.",
+      "Se toccate \"Chiudi\" con un ordine scritto a metà, l'app chiede conferma. E se l'ordine si chiude per sbaglio, al prossimo \"Nuovo ordine\" trovate il tasto \"Riprendi\".",
     ],
   },
   {

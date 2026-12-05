@@ -615,6 +615,7 @@ function renderPhotos() {
   } else {
     $("photoHint").textContent = "Le foto si possono aggiungere quando l'app è collegata.";
   }
+  if (typeof salvaBozza === "function" && !$("formBg").hidden) salvaBozza();
 }
 
 // riduce le foto del telefono prima di caricarle
@@ -767,8 +768,74 @@ function openForm(o, cliente) {
   updateSaldo();
   $("formBg").hidden = false;
   $("form").scrollTop = 0;
+  formSporco = false;
+  $("cancelBtn").textContent = "Chiudi"; delete $("cancelBtn").dataset.confirm;
+  mostraBozza(!o && !cliente);
 }
-function closeForm() { $("formBg").hidden = true; editing = null; }
+// chiude davvero il modulo (dopo il salvataggio o quando si sceglie di uscire): la bozza non serve più
+function closeForm() { $("formBg").hidden = true; editing = null; formSporco = false; store.set(BOZZA, ""); $("bozzaBox").hidden = true; }
+
+// --- Modulo ordine: niente uscite per sbaglio (5/12/2026) ---
+// 1) Invio in un campo passa al campo dopo (non salva e non chiude). Nelle note Invio va a capo.
+// 2) Se c'è qualcosa di scritto, "Chiudi" chiede conferma; tocco fuori dal modulo e tasto Esc non lo chiudono.
+// 3) Un ordine nuovo lasciato a metà resta salvato su questo dispositivo: al prossimo "Nuovo ordine" si può riprendere.
+const BOZZA = "bozzaOrdine";
+let formSporco = false;
+function chiediChiusura() {
+  const b = $("cancelBtn");
+  if (!formSporco || b.dataset.confirm) return closeForm();
+  b.dataset.confirm = "1"; b.textContent = "Uscire senza salvare? Tocca di nuovo";
+  setTimeout(() => { if (b.dataset.confirm) { delete b.dataset.confirm; b.textContent = "Chiudi"; } }, 5000);
+}
+function salvaBozza() {
+  if ($("formBg").hidden || editing) return;
+  const arts = readArts();
+  const campi = ["f-nome", "f-cognome", "f-telefono", "f-email", "f-prezzo", "f-caparra", "f-note"];
+  if (!arts.length && !formFoto.length && !campi.some(id => $(id).value.trim())) return;
+  const b = { quando: new Date().toISOString(), operatore: $("f-operatore").value, clienteId: formClienteId, arts, foto: formFoto };
+  for (const id of [...campi, "f-data", "f-ora"]) b[id] = $(id).value;
+  store.set(BOZZA, JSON.stringify(b));
+}
+function leggiBozza() {
+  try { const b = JSON.parse(store.get(BOZZA) || "null"); return b && Date.now() - new Date(b.quando) < 7 * 864e5 ? b : null; } catch { return null; }
+}
+function mostraBozza(possibile) {
+  const b = possibile ? leggiBozza() : null;
+  $("bozzaBox").hidden = !b;
+  if (!b) return;
+  const chi = [b["f-nome"], b["f-cognome"]].filter(Boolean).join(" ");
+  const quando = new Date(b.quando).toLocaleString("it-IT", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+  $("bozzaTesto").textContent = `C'è un ordine lasciato a metà${chi ? " di " + chi : ""} (${quando}). Vuoi riprenderlo?`;
+}
+function riprendiBozza() {
+  const b = leggiBozza();
+  $("bozzaBox").hidden = true;
+  if (!b) return;
+  const c = b.clienteId && clienti.find(k => k.id === b.clienteId);
+  if (c) setFormCliente(c); else setFormCliente(null);
+  for (const id of ["f-nome", "f-cognome", "f-telefono", "f-email", "f-data", "f-ora", "f-prezzo", "f-caparra", "f-note"]) if (b[id] != null) $(id).value = b[id];
+  if (b.operatore) fillOperatoreSelect(b.operatore);
+  $("arts").textContent = "";
+  if (Array.isArray(b.arts) && b.arts.length) b.arts.forEach(a => addArtRow(a)); else addArtRow(null);
+  formFoto = Array.isArray(b.foto) ? b.foto : [];
+  renderPhotos();
+  updateSaldo();
+  formSporco = true;
+  toast("Ordine ripreso: controlla e salva");
+}
+$("bozzaRiprendi").onclick = riprendiBozza;
+$("bozzaScarta").onclick = () => { store.set(BOZZA, ""); $("bozzaBox").hidden = true; };
+$("form").addEventListener("input", e => { formSporco = true; if (!e.target.closest("#bozzaBox")) $("bozzaBox").hidden = true; salvaBozza(); });
+$("form").addEventListener("change", () => { formSporco = true; salvaBozza(); });
+$("form").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  const t = e.target;
+  if (t.tagName === "TEXTAREA" || t.tagName === "BUTTON" || t.id === "pinInput") return;
+  e.preventDefault();
+  const campi = [...$("form").querySelectorAll("input, select, textarea")].filter(x => !x.disabled && x.offsetParent !== null && !["radio", "checkbox", "file", "hidden"].includes(x.type));
+  const i = campi.indexOf(t);
+  if (i >= 0 && campi[i + 1]) campi[i + 1].focus(); else t.blur();
+});
 
 function readArts() {
   return [...$("arts").children].map(box => {
@@ -786,7 +853,7 @@ function readArts() {
 
 async function saveForm(ev) {
   ev.preventDefault();
-  const err = msg => { $("formErr").textContent = msg; $("formErr").hidden = false; };
+  const err = msg => { $("formErr").textContent = msg; $("formErr").hidden = false; $("formErr").scrollIntoView({ block: "center", behavior: "smooth" }); };
   if (uploading) return err("Aspetta che le foto finiscano di caricarsi.");
   const arts = readArts();
   const prezzo = parseEuro($("f-prezzo").value), caparra = parseEuro($("f-caparra").value);
@@ -977,7 +1044,7 @@ for (const k of ["oggi", "domani", "tutti"]) $("d-" + k).onclick = () => { filte
 $("dayPick").onchange = e => { if (e.target.value) { pickedDate = e.target.value; filterDay = "giorno"; } else filterDay = "oggi"; render(); };
 $("showDone").onchange = render;
 $("newBtn").onclick = () => openForm(null);
-$("cancelBtn").onclick = closeForm;
+$("cancelBtn").onclick = chiediChiusura;
 $("form").onsubmit = saveForm;
 $("delBtn").onclick = deleteOrder;
 $("addArt").onclick = () => { const b = addArtRow(null); b.querySelector("input").focus(); };
@@ -1025,11 +1092,11 @@ $("newsClose").onclick = chiudiNovita;
 $("newsBg").addEventListener("click", e => { if (e.target === $("newsBg")) chiudiNovita(); });
 setTimeout(() => mostraNovita(true), 800);
 $("viewer").onclick = () => { $("viewer").hidden = true; };
-for (const id of ["formBg", "sendBg", "setBg", "cliBg", "printBg"]) $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).hidden = true; });
+for (const id of ["sendBg", "setBg", "cliBg", "printBg"]) $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).hidden = true; });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (!$("newsBg").hidden) { chiudiNovita(); return; }
-  for (const id of ["viewer", "sendBg", "setBg", "cliBg", "printBg", "formBg"]) if (!$(id).hidden) { $(id).hidden = true; break; }
+  for (const id of ["viewer", "sendBg", "setBg", "cliBg", "printBg", "formBg"]) if (!$(id).hidden) { if (id === "formBg") chiediChiusura(); else $(id).hidden = true; break; }
 });
 
 // a mezzanotte "oggi" cambia

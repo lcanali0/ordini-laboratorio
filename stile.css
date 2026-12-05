@@ -259,3 +259,7 @@ main .wrap > *, .sheet > *, .reprow > *, .set-sec > * { min-width: 0; }
 .card.prova { outline: 2px dashed #b45309; outline-offset: -2px; }
 .badge.provab { background: #b45309; color: #fff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .prova-avviso { background: #3a2a12; color: #f5d9a8; } }
+
+/* ordine lasciato a metà */
+.bozza { border: 1px solid var(--accent); background: var(--bg); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; font-size: .92rem; }
+.bozza-btn { display: flex; gap: 8px; flex-wrap: wrap; }
