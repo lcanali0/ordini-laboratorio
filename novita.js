@@ -2,6 +2,13 @@
 // (id nuovo = data): all'apertura le ragazze vedono l'avviso una volta sola.
 const NOVITA = [
   {
+    id: "2026-12-05",
+    titolo: "5 dicembre 2026",
+    punti: [
+      "Il cognome del cliente è di nuovo obbligatorio: servono nome, cognome e telefono.",
+    ],
+  },
+  {
     id: "2026-11-21",
     titolo: "21 novembre 2026",
     punti: [
