@@ -22,10 +22,16 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { testo: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.titolo || "Ordini del laboratorio", {
-    body: d.testo || "", tag: d.tag || "promemoria", icon: "icona-192.png", badge: "icona-192.png",
+    body: d.testo || "", tag: d.tag || "promemoria", icon: "icona-192.png", badge: "icona-192.png", data: { url: d.url || "./" },
   }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: "window" }).then(ws => ws.length ? ws[0].focus() : self.clients.openWindow("./")));
+  const url = (e.notification.data && e.notification.data.url) || "./";
+  const vedi = new URL(url, self.registration.scope).searchParams.get("vedi");
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then(ws => {
+    if (!ws.length) return self.clients.openWindow(url);
+    if (vedi) ws[0].postMessage({ vedi });
+    return ws[0].focus();
+  }));
 });

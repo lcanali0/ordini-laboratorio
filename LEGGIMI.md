@@ -19,7 +19,8 @@ Nome del negozio, reparti con colori e unità, testi dei messaggi, operatori, ch
 | `config.js` | indirizzo e chiave pubblica di Supabase |
 | `sw.js`, `manifest.webmanifest`, `icona*` | installazione sul telefono |
 | `supabase/schema.sql` | da incollare una volta in Supabase > SQL Editor |
-| `supabase/promemoria.sql` | avvisi sul telefono e orologio preciso del promemoria (18 e 7): da incollare una volta in Supabase > SQL Editor, con il token di GitHub |
+| `supabase/functions/promemoria/index.ts` | avviso sul telefono alle 18 (ordini di domani) e alle 7 (ordini di oggi): da incollare in Supabase > Edge Functions con nome `promemoria`, "Verify JWT" spento |
+| `supabase/promemoria.sql` | orologio che fa partire l'avviso + elenco dei telefoni: da incollare una volta in Supabase > SQL Editor, dopo la funzione |
 | `supabase/functions/calendario/index.ts` | da incollare in Supabase > Edge Functions |
 
 Gli ordini e i clienti non si cancellano mai: si annullano o si archiviano, e ogni modifica resta nello storico.

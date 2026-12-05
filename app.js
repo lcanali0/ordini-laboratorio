@@ -1277,14 +1277,25 @@ function avvisaNuovo(o) {
       .catch(() => { try { new Notification(titolo, { body: testo }); } catch {} });
   }
 }
-// una volta al giorno, all'apertura: cosa c'è domani
+// all'apertura, una volta per mattina e una per pomeriggio: la mattina gli ordini di oggi, poi quelli di domani
 function promemoriaDelGiorno() {
-  const key = "promemoria-" + today();
+  const mattina = new Date().getHours() < 12, quale = mattina ? "oggi" : "domani", Quale = mattina ? "Oggi" : "Domani";
+  const key = `promemoria-${quale}-${today()}`;
   if (store.get(key)) return;
-  const dm = orders.filter(o => !o.annullato && !o.consegnato && o.data === tomorrow());
-  if (!dm.length) return;
+  const l = orders.filter(o => !o.annullato && !o.consegnato && o.data === (mattina ? today() : tomorrow()));
+  if (!l.length) return;
   store.set(key, "1");
-  mostraPopup("Promemoria per domani", dm.length === 1 ? "Domani c'è 1 ordine: " + riassunto(dm[0]) : `Domani ci sono ${dm.length} ordini. Tocca "Vedi domani" nella lista.`, dm.length === 1 ? dm[0] : null);
+  const perRep = {};
+  for (const o of l) for (const r of new Set(articoli(o).map(a => a.reparto))) perRep[r] = (perRep[r] || 0) + 1;
+  const det = Object.entries(perRep).map(([r, n]) => `${repNome(r)} ${n}`).join(", ");
+  mostraPopup(mattina ? "Ordini di oggi" : "Promemoria per domani",
+    l.length === 1 ? `${Quale} c'è 1 ordine: ` + riassunto(l[0]) : `${Quale} ci sono ${l.length} ordini (${det}). Li trovi nella lista, con "${Quale}".`,
+    l.length === 1 ? l[0] : null);
+}
+// tocco sull'avviso del telefono: apre la lista del giorno giusto
+function vediGiorno(v) {
+  if (!["oggi", "domani"].includes(v)) return;
+  filterDay = v; view = "lista"; $("dayPick").value = ""; render();
 }
 // Avvisi anche con l'app chiusa (promemoria delle 18 e delle 7): si iscrive questo dispositivo
 let pushStato = "";
@@ -1752,7 +1763,12 @@ async function avvia() {
     if (evento === "PASSWORD_RECOVERY") { mostra("resetBox"); return; }
     if (evento === "SIGNED_IN" || evento === "SIGNED_OUT" || evento === "INITIAL_SESSION") setTimeout(avvia, 0);
   });
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.vedi) vediGiorno(e.data.vedi); });
+  }
+  const vedi = new URLSearchParams(location.search).get("vedi");
+  if (vedi) { if (["oggi", "domani"].includes(vedi)) filterDay = vedi; history.replaceState(null, "", location.pathname); }
 })();
 
 $("pinBtn").onclick = sbloccaConPin;
