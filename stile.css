@@ -263,3 +263,4 @@ main .wrap > *, .sheet > *, .reprow > *, .set-sec > * { min-width: 0; }
 /* ordine lasciato a metà */
 .bozza { border: 1px solid var(--accent); background: var(--bg); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; font-size: .92rem; }
 .bozza-btn { display: flex; gap: 8px; flex-wrap: wrap; }
+.news-avviso { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-weight: 600; }
