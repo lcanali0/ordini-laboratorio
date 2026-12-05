@@ -1286,12 +1286,43 @@ function promemoriaDelGiorno() {
   store.set(key, "1");
   mostraPopup("Promemoria per domani", dm.length === 1 ? "Domani c'è 1 ordine: " + riassunto(dm[0]) : `Domani ci sono ${dm.length} ordini. Tocca "Vedi domani" nella lista.`, dm.length === 1 ? dm[0] : null);
 }
+// Avvisi anche con l'app chiusa (promemoria delle 18 e delle 7): si iscrive questo dispositivo
+let pushStato = "";
+function b64ToBytes(t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(t + "===".slice((t.length + 3) % 4)); return Uint8Array.from(r, c => c.charCodeAt(0)); }
+async function iscriviPush() {
+  if (!sb || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) || Notification.permission !== "granted") return (pushStato = "no");
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { data: chiave } = await sb.rpc("chiave_push");
+      if (!chiave) return (pushStato = "attesa");
+      sub = await Promise.race([
+        reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(chiave) }),
+        new Promise((_, no) => setTimeout(() => no(new Error("tempo")), 20000)),
+      ]).catch(e => { if (e.message === "tempo") return null; throw e; });
+      if (!sub) return (pushStato = "attesa");
+    }
+    const ua = navigator.userAgent;
+    const disp = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : "Computer";
+    const { error } = await sb.rpc("iscrivi_push", { p_dati: sub.toJSON(), p_dispositivo: disp });
+    pushStato = error ? "attesa" : "attivo";
+  } catch { pushStato = "no"; }
+  return pushStato;
+}
 function statoNotifiche() {
   const s = $("notifState"), b = $("notifBtn");
-  if (!("Notification" in window)) { s.textContent = "Questo dispositivo non supporta gli avvisi. Su iPhone aggiungi prima l'app alla schermata Home (Condividi > Aggiungi alla schermata Home)."; b.hidden = true; return; }
-  if (Notification.permission === "granted") { s.textContent = "Avvisi attivi: quando entra un ordine nuovo compare un avviso, anche se stai usando un'altra scheda. Con l'app chiusa del tutto l'avviso non arriva."; b.hidden = true; }
+  if (!("Notification" in window)) { s.textContent = "Questo dispositivo non supporta gli avvisi. Su iPhone aggiungi prima l'app alla schermata Home (Condividi > Aggiungi alla schermata Home) e aprila da lì."; b.hidden = true; return; }
+  if (Notification.permission === "granted") {
+    s.textContent = pushStato === "attivo"
+      ? "Avvisi attivi: alle 18 arrivano gli ordini di domani e alle 7 quelli di oggi, anche con l'app chiusa. Gli ordini nuovi compaiono quando l'app è aperta."
+      : pushStato === "attesa"
+        ? "Avvisi attivi quando l'app è aperta. Gli avvisi delle 18 e delle 7 non sono ancora pronti su questo dispositivo: riapri l'app più tardi."
+        : "Avvisi attivi quando l'app è aperta. Con l'app chiusa questo dispositivo non riceve avvisi" + (/iPhone|iPad/.test(navigator.userAgent) ? ": aggiungi l'app alla schermata Home e aprila da lì." : ".");
+    b.hidden = pushStato !== "attesa"; b.textContent = "Riprova";
+  }
   else if (Notification.permission === "denied") { s.textContent = "Gli avvisi sono bloccati: riattivali dalle impostazioni del browser."; b.hidden = true; }
-  else { s.textContent = "Quando l'app è aperta, gli ordini nuovi compaiono sempre con un riquadro in alto. Attiva gli avvisi per vederli anche mentre usi altro."; b.hidden = false; }
+  else { s.textContent = "Attiva gli avvisi per ricevere alle 18 gli ordini di domani e alle 7 quelli di oggi, anche con l'app chiusa, e per vedere gli ordini nuovi mentre usi altro."; b.hidden = false; b.textContent = "Attiva avvisi"; }
 }
 
 /* ---------- archivio e ricerca ---------- */
@@ -1684,7 +1715,11 @@ $("p-oggi").onclick = () => { $("p-giorno").value = today(); contaStampa(); };
 $("p-domani").onclick = () => { $("p-giorno").value = tomorrow(); contaStampa(); };
 for (const id of ["p-giorno", "p-rep", "p-prev", "p-cons"]) $(id).onchange = contaStampa;
 $("bkAll").onclick = backupTutto;
-$("notifBtn").onclick = async () => { try { await Notification.requestPermission(); } catch {} statoNotifiche(); };
+$("notifBtn").onclick = async () => {
+  try { if (Notification.permission === "default") await Notification.requestPermission(); } catch {}
+  await iscriviPush(); statoNotifiche();
+  if (pushStato === "attivo") toast("Avvisi attivi su questo dispositivo");
+};
 $("popClose").onclick = () => { $("popup").hidden = true; };
 $("popOpen").onclick = () => { $("popup").hidden = true; if (popOrder) openForm(dati.ordini.get(popOrder.id) || popOrder); };
 
@@ -1703,6 +1738,7 @@ async function avvia() {
   render();
   try { await caricaTutto(); ultimoCarico = Date.now(); ascoltaModifiche(); promemoriaDelGiorno(); }
   catch { setSync("err", "Non collegato"); }
+  iscriviPush().then(statoNotifiche);
 }
 
 (function init() {

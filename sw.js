@@ -1,5 +1,5 @@
 // Fa aprire l'app anche con connessione debole: prima prova la rete, poi la copia salvata.
-const CACHE = "ordini-v16";
+const CACHE = "ordini-v17";
 const BASE = ["./", "index.html", "stile.css", "app.js", "stampa.js", "novita.js", "config.js", "manifest.webmanifest", "icona-192.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
@@ -16,6 +16,14 @@ self.addEventListener("fetch", e => {
       return r;
     }).catch(() => caches.match(e.request).then(r => r || caches.match("index.html")))
   );
+});
+// promemoria delle 18 e delle 7, mandati anche con l'app chiusa
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { testo: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.titolo || "Ordini del laboratorio", {
+    body: d.testo || "", tag: d.tag || "promemoria", icon: "icona-192.png", badge: "icona-192.png",
+  }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
