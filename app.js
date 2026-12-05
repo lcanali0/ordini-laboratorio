@@ -1,5 +1,5 @@
-// Cognome del cliente obbligatorio? true = sì, false = facoltativo (tolto per ora su richiesta di Rosa, 21/11/2026).
-const COGNOME_OBBLIGATORIO = false;
+// Cognome del cliente obbligatorio? true = sì, false = facoltativo (facoltativo dal 21/11 al 5/12/2026, poi di nuovo obbligatorio).
+const COGNOME_OBBLIGATORIO = true;
 for (const id of ["f-cognome", "k-cognome"]) { const l = document.querySelector(`label[for="${id}"]`); if (l) l.textContent = COGNOME_OBBLIGATORIO ? "Cognome *" : "Cognome (facoltativo)"; }
 // reparti di partenza: quelli veri si cambiano da Impostazioni
 const REPARTI_BASE = [
