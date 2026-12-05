@@ -1072,7 +1072,8 @@ function mostraNovita(soloNuove) {
   const lista = typeof NOVITA !== "undefined" ? NOVITA : [];
   if (!lista.length) return;
   const vista = store.get("novitaVista") || "";
-  const voci = soloNuove ? lista.filter(n => n.id > vista).slice(0, vista ? 5 : 1) : lista;
+  const oggi = today();
+  const voci = soloNuove ? lista.filter(n => n.id > vista || (n.fino && oggi <= n.fino)).slice(0, vista ? 5 : 1) : lista;
   if (!voci.length) return;
   $("newsTitle").textContent = soloNuove ? "Novità nell'app" : "Novità e guida";
   $("newsHint").textContent = soloNuove ? "L'app è stata aggiornata. Ecco cosa cambia:" : "Tutti gli aggiornamenti, dal più recente. Per la spiegazione dei tasti tocca Apri la guida.";
@@ -1080,6 +1081,7 @@ function mostraNovita(soloNuove) {
   for (const n of voci) {
     const sec = el("section", "news-item");
     sec.append(el("h3", null, n.titolo));
+    if (n.avviso) sec.append(el("p", "news-avviso", n.avviso));
     const ul = el("ul");
     for (const p of n.punti) ul.append(el("li", null, p));
     sec.append(ul); box.append(sec);

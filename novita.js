@@ -3,11 +3,17 @@
 const NOVITA = [
   {
     id: "2026-12-05",
-    titolo: "5 dicembre 2026",
+    titolo: "5 dicembre 2026 – DA LEGGERE TUTTE",
+    // "fino": l'avviso si riapre a ogni apertura dell'app fino a questo giorno compreso, poi solo una volta come le altre
+    fino: "2026-12-09",
+    avviso: "Ragazze, questa novità dovete leggerla tutte, anche chi non usa l'app tutti i giorni. Questo avviso si riapre ogni volta che aprite l'app fino a mercoledì 9 dicembre.",
     punti: [
-      "Il cognome del cliente è di nuovo obbligatorio: servono nome, cognome e telefono.",
-      "Modulo ordine: il tasto Invio ora passa al campo successivo e non fa più uscire dall'ordine. Toccare fuori dal modulo non lo chiude più.",
-      "Se toccate \"Chiudi\" con un ordine scritto a metà, l'app chiede conferma. E se l'ordine si chiude per sbaglio, al prossimo \"Nuovo ordine\" trovate il tasto \"Riprendi\".",
+      "Tasto Invio: mentre scrivete un ordine, Invio vi porta al campo successivo (per esempio da Nome a Cognome). Non salva e non chiude più l'ordine, quindi non dovete rifare niente. Nelle note, Invio va a capo.",
+      "Per salvare l'ordine toccate sempre il pulsante \"Salva\" in fondo al modulo.",
+      "Il modulo non si chiude più se toccate per sbaglio la parte scura fuori dall'ordine.",
+      "Se toccate \"Chiudi\" con un ordine già scritto, l'app vi chiede di toccare una seconda volta: così non lo perdete per sbaglio.",
+      "Se l'ordine si chiude lo stesso (per esempio si spegne il telefono o si chiude l'app), toccate \"Nuovo ordine\": in alto trovate il tasto \"Riprendi\" con tutto quello che avevate scritto. Controllate e toccate \"Salva\". Se invece volete partire da zero, toccate \"Ricomincia da capo\".",
+      "Il cognome del cliente è di nuovo obbligatorio: per salvare servono nome, cognome e telefono.",
     ],
   },
   {
